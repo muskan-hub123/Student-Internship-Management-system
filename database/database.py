@@ -1,9 +1,9 @@
 import sqlite3
 import os
 import hashlib
+from pathlib import Path
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "..", "shared.db")
-DB_PATH = os.path.abspath(DB_PATH)
+DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "shared.db"))
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -17,6 +17,12 @@ def hash_password(password: str) -> str:
 def init_db():
     conn = get_connection()
     cur = conn.cursor()
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS admins (
+        admin_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL
+    )""")
     cur.execute("""
     CREATE TABLE IF NOT EXISTS companies (
         company_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,6 +51,7 @@ def init_db():
         stipend TEXT,
         duration TEXT,
         deadline TEXT,
+        status TEXT DEFAULT 'Pending',
         FOREIGN KEY (company_id) REFERENCES companies(company_id) ON DELETE CASCADE
     )""")
     cur.execute("""
@@ -59,3 +66,19 @@ def init_db():
     )""")
     conn.commit()
     conn.close()
+
+class Database:
+    def __init__(self):
+        project_folder = Path(__file__).resolve().parent.parent
+        self.db_path = project_folder / "shared.db"
+        self.connection = sqlite3.connect(self.db_path)
+        self.connection.execute("PRAGMA foreign_keys = ON")
+        self.cursor = self.connection.cursor()
+        self.create_tables()
+
+    def create_tables(self):
+        init_db()
+        print("All database tables created successfully!")
+
+    def close_connection(self):
+        self.connection.close()
