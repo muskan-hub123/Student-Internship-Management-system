@@ -69,6 +69,12 @@ class CompanyRegistrationForm:
             parent=self.root,
         )
         self.password_entry.delete(0, tk.END)
+        # Register ke baad Dashboard kholo
+        self.root.destroy()
+        from gui.company_dashboard import CompanyDashboard
+        root2 = tk.Tk()
+        CompanyDashboard(root2, company)
+        root2.mainloop()
 
 
 def main():

@@ -126,3 +126,6 @@ class Company:
         conn.commit()
         conn.close()
         return cur.rowcount > 0
+
+    def add_applicant(self, name, email):
+        self.applicants.append({'name': name, 'email': email, 'status': 'Pending'})
