@@ -1,4 +1,4 @@
-name: Student Internship Management System CI/CD
+﻿name: Student Internship Management System CI/CD
 
 on:
   push:
@@ -12,10 +12,10 @@ jobs:
 
     steps:
       - name: Get project code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -42,7 +42,27 @@ jobs:
             -x ".git/*" "__pycache__/*" ".pytest_cache/*" "*.pyc" ".venv/*"
 
       - name: Save project artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: student-internship-system
           path: student-internship-system.zip
+
+  production-environment:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+    steps:
+      - name: Confirm Production environment
+        run: echo "Production environment selected for development branch."
+
+  staging-environment:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Confirm Staging environment
+        run: echo "Staging environment selected for main branch."
