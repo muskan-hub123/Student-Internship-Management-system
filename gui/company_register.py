@@ -1,42 +1,51 @@
 import sys
 from pathlib import Path
-import tkinter as tk
-from tkinter import messagebox, ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import tkinter as tk
+from tkinter import ttk, messagebox
 
 from models.company import Company
 
 
 class CompanyRegistrationForm:
+
     def __init__(self, root):
         self.root = root
         self.root.title("Company Registration")
+        self.root.geometry("400x400")
         self.root.resizable(False, False)
+
         self.company = None
 
-        form = ttk.Frame(root, padding=20)
-        form.grid()
+        form = ttk.Frame(root, padding=25)
+        form.pack(fill="both", expand=True)
 
-        ttk.Label(form, text="Register your company", font=("TkDefaultFont", 16, "bold")).grid(
-            row=0, column=0, columnspan=2, pady=(0, 16)
+        ttk.Label(
+            form,
+            text="Company Registration",
+            font=("Arial", 17, "bold")
+        ).pack(pady=15)
+
+        ttk.Label(form, text="Company Name").pack(anchor="w")
+        self.name_entry = ttk.Entry(form, width=35)
+        self.name_entry.pack(pady=5)
+
+        ttk.Label(form, text="Email").pack(anchor="w")
+        self.email_entry = ttk.Entry(form, width=35)
+        self.email_entry.pack(pady=5)
+
+        ttk.Label(form, text="Password").pack(anchor="w")
+        self.password_entry = ttk.Entry(
+            form, width=35, show="*"
         )
+        self.password_entry.pack(pady=5)
 
-        ttk.Label(form, text="Company name").grid(row=1, column=0, sticky="w", pady=5)
-        self.name_entry = ttk.Entry(form, width=32)
-        self.name_entry.grid(row=1, column=1, pady=5)
-
-        ttk.Label(form, text="Email").grid(row=2, column=0, sticky="w", pady=5)
-        self.email_entry = ttk.Entry(form, width=32)
-        self.email_entry.grid(row=2, column=1, pady=5)
-
-        ttk.Label(form, text="Password").grid(row=3, column=0, sticky="w", pady=5)
-        self.password_entry = ttk.Entry(form, width=32, show="*")
-        self.password_entry.grid(row=3, column=1, pady=5)
-
-        ttk.Button(form, text="Register", command=self.register).grid(
-            row=4, column=0, columnspan=2, sticky="ew", pady=(14, 0)
-        )
+        ttk.Button(
+            form,
+            text="Register",
+            command=self.register
+        ).pack(pady=20)
 
         self.name_entry.focus_set()
 
@@ -47,34 +56,35 @@ class CompanyRegistrationForm:
 
         if not name or not email or not password:
             messagebox.showerror(
-                "Registration error",
-                "Please provide a company name, email, and password.",
-                parent=self.root,
+                "Error",
+                "Please fill all required fields."
             )
             return
 
-        company = Company(name=name, email=email, password=password)
+        company = Company(
+            name=name,
+            email=email,
+            password=password
+        )
+
         if not company.register():
             messagebox.showerror(
-                "Registration error",
-                "The company could not be registered.",
-                parent=self.root,
+                "Registration Failed",
+                "Invalid details or email already registered."
             )
             return
 
         self.company = company
+
         messagebox.showinfo(
-            "Registration successful",
-            f"{name} has been registered successfully.",
-            parent=self.root,
+            "Success",
+            "Company registered successfully!"
         )
-        self.password_entry.delete(0, tk.END)
-        # Register ke baad Dashboard kholo
+
         self.root.destroy()
-        from gui.company_dashboard import CompanyDashboard
-        root2 = tk.Tk()
-        CompanyDashboard(root2, company)
-        root2.mainloop()
+
+        from gui.company_dashboard import run_dashboard
+        run_dashboard(company)
 
 
 def main():
