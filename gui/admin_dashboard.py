@@ -139,7 +139,7 @@ class AdminDashboard:
             self.table.column(col, width=150, anchor="center")
 
         for row in data:
-            self.table.insert("", "end", values=row)
+            self.table.insert("", "end", values=tuple(row))
 
     def show_students(self):
 
