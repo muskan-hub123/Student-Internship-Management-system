@@ -1,202 +1,343 @@
-import sys
-from pathlib import Path
+
 import tkinter as tk
-from tkinter import messagebox, ttk
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from models.company import Company
+from tkinter import ttk, messagebox
 
 
 class CompanyDashboard:
+
     def __init__(self, root, company):
         self.root = root
         self.company = company
 
         self.root.title(f"Company Dashboard - {company.name}")
-        self.root.geometry("900x620")
-        self.root.minsize(720, 500)
+        self.root.geometry("950x650")
+        self.root.minsize(750, 500)
 
-        page = ttk.Frame(root, padding=18)
-        page.pack(fill="both", expand=True)
+        self.page = ttk.Frame(root, padding=15)
+        self.page.pack(fill="both", expand=True)
 
-        header = ttk.Frame(page)
-        header.pack(fill="x", pady=(0, 16))
+        header = ttk.Frame(self.page)
+        header.pack(fill="x", pady=(0, 15))
+
         ttk.Label(
             header,
             text=f"Welcome, {company.name}",
-            font=("TkDefaultFont", 18, "bold"),
+            font=("Arial", 18, "bold")
         ).pack(anchor="w")
-        ttk.Label(header, text=company.email).pack(anchor="w", pady=(4, 0))
 
-        self.tabs = ttk.Notebook(page)
+        ttk.Label(
+            header,
+            text=company.email
+        ).pack(anchor="w")
+
+        self.tabs = ttk.Notebook(self.page)
         self.tabs.pack(fill="both", expand=True)
+
         self._build_overview_tab()
         self._build_internships_tab()
         self._build_applicants_tab()
+
         self.refresh_data()
 
     def _build_overview_tab(self):
-        tab = ttk.Frame(self.tabs, padding=18)
+        tab = ttk.Frame(self.tabs, padding=20)
         self.tabs.add(tab, text="Overview")
 
         ttk.Label(
-            tab, text="Company overview", font=("TkDefaultFont", 14, "bold")
-        ).pack(anchor="w", pady=(0, 12))
-        self.internship_count = ttk.Label(tab)
-        self.internship_count.pack(anchor="w", pady=4)
-        self.applicant_count = ttk.Label(tab)
-        self.applicant_count.pack(anchor="w", pady=4)
-        ttk.Button(tab, text="Refresh", command=self.refresh_data).pack(
-            anchor="w", pady=(14, 0)
+            tab,
+            text="Company Overview",
+            font=("Arial", 16, "bold")
+        ).pack(anchor="w", pady=10)
+
+        self.internship_count = ttk.Label(
+            tab, text="Total Internships: 0"
         )
+        self.internship_count.pack(anchor="w", pady=10)
+
+        self.applicant_count = ttk.Label(
+            tab, text="Total Applicants: 0"
+        )
+        self.applicant_count.pack(anchor="w", pady=10)
+
+        ttk.Button(
+            tab,
+            text="Refresh Dashboard",
+            command=self.refresh_data
+        ).pack(anchor="w", pady=15)
 
     def _build_internships_tab(self):
-        tab = ttk.Frame(self.tabs, padding=12)
-        self.tabs.add(tab, text="Internships")
+        tab = ttk.Frame(self.tabs, padding=15)
+        self.tabs.add(tab, text="My Internships")
 
-        form = ttk.LabelFrame(tab, text="Post an internship", padding=10)
-        form.pack(fill="x", pady=(0, 12))
-        form.columnconfigure(1, weight=1)
-
-        ttk.Label(form, text="Title").grid(row=0, column=0, sticky="w", padx=(0, 8))
-        self.title_entry = ttk.Entry(form)
-        self.title_entry.grid(row=0, column=1, sticky="ew", pady=4)
-
-        ttk.Label(form, text="Description").grid(
-            row=1, column=0, sticky="nw", padx=(0, 8), pady=4
+        form = ttk.LabelFrame(
+            tab, text="Post New Internship", padding=10
         )
-        self.description_text = tk.Text(form, height=4, wrap="word")
-        self.description_text.grid(row=1, column=1, sticky="ew", pady=4)
+        form.pack(fill="x", pady=10)
 
-        ttk.Button(form, text="Post internship", command=self.post_internship).grid(
-            row=2, column=1, sticky="e", pady=(8, 0)
+        self.title_entry = self._add_field(
+            form, "Internship Title:", 0
+        )
+        self.description_entry = self._add_field(
+            form, "Description:", 1
+        )
+        self.location_entry = self._add_field(
+            form, "Location:", 2
+        )
+        self.stipend_entry = self._add_field(
+            form, "Stipend:", 3
+        )
+        self.duration_entry = self._add_field(
+            form, "Duration:", 4
+        )
+        self.deadline_entry = self._add_field(
+            form, "Deadline:", 5
         )
 
-        listing = ttk.LabelFrame(tab, text="Posted internships", padding=8)
-        listing.pack(fill="both", expand=True)
+        ttk.Button(
+            form,
+            text="Post Internship",
+            command=self.post_internship
+        ).grid(row=6, column=1, pady=10, sticky="w")
+
+        table_frame = ttk.Frame(tab)
+        table_frame.pack(fill="both", expand=True, pady=10)
+
+        columns = (
+            "id", "title", "location", "stipend",
+            "duration", "deadline", "status"
+        )
+
         self.internship_tree = ttk.Treeview(
-            listing, columns=("title", "description"), show="headings"
+            table_frame,
+            columns=columns,
+            show="headings"
         )
-        self.internship_tree.heading("title", text="Title")
-        self.internship_tree.heading("description", text="Description")
-        self.internship_tree.column("title", width=200, anchor="w")
-        self.internship_tree.column("description", width=500, anchor="w")
-        self.internship_tree.pack(fill="both", expand=True)
+
+        headings = {
+            "id": "ID",
+            "title": "Title",
+            "location": "Location",
+            "stipend": "Stipend",
+            "duration": "Duration",
+            "deadline": "Deadline",
+            "status": "Status"
+        }
+
+        for col, heading in headings.items():
+            self.internship_tree.heading(col, text=heading)
+            self.internship_tree.column(col, width=110)
+
+        scrollbar = ttk.Scrollbar(
+            table_frame,
+            orient="vertical",
+            command=self.internship_tree.yview
+        )
+        self.internship_tree.configure(
+            yscrollcommand=scrollbar.set
+        )
+
+        self.internship_tree.pack(
+            side="left", fill="both", expand=True
+        )
+        scrollbar.pack(side="right", fill="y")
 
     def _build_applicants_tab(self):
-        tab = ttk.Frame(self.tabs, padding=12)
+        tab = ttk.Frame(self.tabs, padding=15)
         self.tabs.add(tab, text="Applicants")
 
-        self.applicant_tree = ttk.Treeview(
-            tab, columns=("name", "email", "status"), show="headings"
-        )
-        for column, heading, width in (
-            ("name", "Applicant", 180),
-            ("email", "Email", 300),
-            ("status", "Status", 140),
-        ):
-            self.applicant_tree.heading(column, text=heading)
-            self.applicant_tree.column(column, width=width, anchor="w")
-        self.applicant_tree.pack(fill="both", expand=True)
+        ttk.Label(
+            tab,
+            text="Student Applications",
+            font=("Arial", 15, "bold")
+        ).pack(anchor="w", pady=10)
 
-        actions = ttk.Frame(tab)
-        actions.pack(fill="x", pady=(10, 0))
+        columns = (
+            "application_id",
+            "student_name",
+            "student_email",
+            "internship_title",
+            "status"
+        )
+
+        self.applicant_tree = ttk.Treeview(
+            tab,
+            columns=columns,
+            show="headings"
+        )
+
+        headings = {
+            "application_id": "Application ID",
+            "student_name": "Student Name",
+            "student_email": "Student Email",
+            "internship_title": "Internship",
+            "status": "Status"
+        }
+
+        for col, heading in headings.items():
+            self.applicant_tree.heading(col, text=heading)
+            self.applicant_tree.column(col, width=150)
+
+        self.applicant_tree.pack(
+            fill="both", expand=True, pady=10
+        )
+
+        controls = ttk.Frame(tab)
+        controls.pack(fill="x", pady=10)
+
+        ttk.Label(
+            controls, text="New Status:"
+        ).pack(side="left", padx=5)
+
+        self.status_var = tk.StringVar(value="Accepted")
+
+        status_box = ttk.Combobox(
+            controls,
+            textvariable=self.status_var,
+            values=["Pending", "Accepted", "Rejected"],
+            state="readonly",
+            width=15
+        )
+        status_box.pack(side="left", padx=5)
+
         ttk.Button(
-            actions,
-            text="Accept selected",
-            command=lambda: self.update_selected_applicant("Accepted"),
-        ).pack(side="left", padx=(0, 8))
-        ttk.Button(
-            actions,
-            text="Reject selected",
-            command=lambda: self.update_selected_applicant("Rejected"),
-        ).pack(side="left")
+            controls,
+            text="Update Selected Application",
+            command=self.update_selected_applicant
+        ).pack(side="left", padx=10)
+
+    def _add_field(self, parent, label, row):
+        ttk.Label(
+            parent, text=label
+        ).grid(row=row, column=0, sticky="w", padx=5, pady=4)
+
+        entry = ttk.Entry(parent, width=40)
+        entry.grid(row=row, column=1, sticky="w", padx=5, pady=4)
+
+        return entry
 
     def post_internship(self):
         title = self.title_entry.get().strip()
-        description = self.description_text.get("1.0", "end").strip()
+        description = self.description_entry.get().strip()
+        location = self.location_entry.get().strip()
+        stipend = self.stipend_entry.get().strip()
+        duration = self.duration_entry.get().strip()
+        deadline = self.deadline_entry.get().strip()
+
         if not title or not description:
             messagebox.showerror(
-                "Missing information",
-                "Enter both an internship title and description.",
-                parent=self.root,
+                "Error",
+                "Title and description are required."
             )
             return
 
-        if not self.company.post_internship(title, description):
-            messagebox.showerror(
-                "Could not post internship",
-                "Check that the title and description are not empty.",
-                parent=self.root,
+        success = self.company.post_internship(
+            title,
+            description,
+            location or None,
+            stipend or None,
+            duration or None,
+            deadline or None
+        )
+
+        if success:
+            messagebox.showinfo(
+                "Success",
+                "Internship posted successfully!"
             )
-            return
 
-        self.title_entry.delete(0, tk.END)
-        self.description_text.delete("1.0", tk.END)
-        self.refresh_data()
-        self.tabs.select(1)
+            for entry in (
+                self.title_entry,
+                self.description_entry,
+                self.location_entry,
+                self.stipend_entry,
+                self.duration_entry,
+                self.deadline_entry
+            ):
+                entry.delete(0, tk.END)
 
-    def update_selected_applicant(self, status):
-        selection = self.applicant_tree.selection()
-        if not selection:
-            messagebox.showwarning(
-                "No applicant selected",
-                "Select an applicant first.",
-                parent=self.root,
-            )
-            return
-
-        values = self.applicant_tree.item(selection[0], "values")
-        email = values[1]
-        if not email:
-            messagebox.showerror(
-                "Missing email",
-                "This applicant has no email address, so their status cannot be updated.",
-                parent=self.root,
-            )
-            return
-
-        if self.company.update_application_status(email, status):
             self.refresh_data()
+
         else:
             messagebox.showerror(
-                "Could not update application",
-                "The applicant was not found or the status is invalid.",
-                parent=self.root,
+                "Error",
+                "Could not post internship."
             )
 
     def refresh_data(self):
-        self.internship_count.configure(
-            text=f"Internships posted: {len(self.company.internships)}"
+        internships = self.company.get_company_internships()
+        applicants = self.company.get_applicants()
+
+        self.internship_count.config(
+            text=f"Total Internships: {len(internships)}"
         )
-        self.applicant_count.configure(
-            text=f"Applicants: {len(self.company.applicants)}"
+
+        self.applicant_count.config(
+            text=f"Total Applicants: {len(applicants)}"
         )
 
         for item in self.internship_tree.get_children():
             self.internship_tree.delete(item)
-        for internship in self.company.internships:
+
+        for internship in internships:
             self.internship_tree.insert(
                 "",
                 "end",
                 values=(
-                    internship.get("title", ""),
-                    internship.get("description", ""),
-                ),
+                    internship["internship_id"],
+                    internship["title"],
+                    internship.get("location") or "",
+                    internship.get("stipend") or "",
+                    internship.get("duration") or "",
+                    internship.get("deadline") or "",
+                    internship.get("status") or "Pending"
+                )
             )
 
         for item in self.applicant_tree.get_children():
             self.applicant_tree.delete(item)
-        for applicant in self.company.applicants:
+
+        for applicant in applicants:
             self.applicant_tree.insert(
                 "",
                 "end",
+                iid=str(applicant["application_id"]),
                 values=(
-                    applicant.get("name", ""),
-                    applicant.get("email", ""),
-                    applicant.get("status", "Pending"),
-                ),
+                    applicant["application_id"],
+                    applicant["student_name"],
+                    applicant["student_email"],
+                    applicant["internship_title"],
+                    applicant["status"]
+                )
+            )
+
+    def update_selected_applicant(self):
+        selected = self.applicant_tree.selection()
+
+        if not selected:
+            messagebox.showwarning(
+                "Warning",
+                "Please select an applicant first."
+            )
+            return
+
+        application_id = int(selected[0])
+        new_status = self.status_var.get()
+
+        success = self.company.update_application_status(
+            application_id,
+            new_status
+        )
+
+        if success:
+            messagebox.showinfo(
+                "Success",
+                "Application status updated!"
+            )
+            self.refresh_data()
+        else:
+            messagebox.showerror(
+                "Error",
+                "Could not update application status."
             )
 
 
@@ -205,11 +346,3 @@ def run_dashboard(company):
     CompanyDashboard(root, company)
     root.mainloop()
 
-
-def main():
-    demo_company = Company(name="Your Company", email="company@example.com")
-    run_dashboard(demo_company)
-
-
-if __name__ == "__main__":
-    main()
