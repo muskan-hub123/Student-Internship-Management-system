@@ -1,12 +1,12 @@
 
-import sqlite3
 import hashlib
+import os
+import sqlite3
 from pathlib import Path
 
-# Use the existing internship.db in the project root
-DB_PATH = Path(__file__).resolve().parent.parent / "internship.db"
-
-
+DB_FOLDER = Path(os.getenv("LOCALAPPDATA")) / "StudentInternshipManagementSystem"
+DB_FOLDER.mkdir(parents=True, exist_ok=True)
+DB_PATH = DB_FOLDER / "internship.db"
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row

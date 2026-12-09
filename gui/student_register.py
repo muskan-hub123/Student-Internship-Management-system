@@ -9,7 +9,7 @@ class StudentRegister:
     def __init__(self, root):
         self.root = root
         self.root.title("Student Registration")
-        self.root.geometry("450x500")
+        self.root.geometry("450x550")
         self.root.configure(bg="#f2f5fa")
 
         tk.Label(
@@ -34,6 +34,12 @@ class StudentRegister:
         )
         self.password_entry.pack(pady=8)
 
+        tk.Label(root, text="Confirm Password", bg="#f2f5fa").pack()
+        self.confirm_password_entry = tk.Entry(
+            root, width=35, show="*"
+        )
+        self.confirm_password_entry.pack(pady=8)
+
         tk.Button(
             root,
             text="Register",
@@ -46,12 +52,28 @@ class StudentRegister:
     def register_student(self):
         name = self.name_entry.get().strip()
         email = self.email_entry.get().strip()
-        password = self.password_entry.get().strip()
+        password = self.password_entry.get()
+        confirm_password = self.confirm_password_entry.get()
 
-        if not name or not email or not password:
-            messagebox.showerror(
-                "Error", "Please fill all fields."
-            )
+        if not name:
+            messagebox.showerror("Validation Error", "Full name is required.")
+            self.name_entry.focus_set()
+            return
+        if not email:
+            messagebox.showerror("Validation Error", "Email is required.")
+            self.email_entry.focus_set()
+            return
+        if not password:
+            messagebox.showerror("Validation Error", "Password is required.")
+            self.password_entry.focus_set()
+            return
+        if not confirm_password:
+            messagebox.showerror("Validation Error", "Please confirm your password.")
+            self.confirm_password_entry.focus_set()
+            return
+        if password != confirm_password:
+            messagebox.showerror("Validation Error", "Passwords do not match.")
+            self.confirm_password_entry.focus_set()
             return
 
         student = Student(
@@ -67,6 +89,7 @@ class StudentRegister:
             self.name_entry.delete(0, tk.END)
             self.email_entry.delete(0, tk.END)
             self.password_entry.delete(0, tk.END)
+            self.confirm_password_entry.delete(0, tk.END)
         else:
             messagebox.showerror("Registration Failed", message)
 

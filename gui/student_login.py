@@ -3,6 +3,7 @@ from tkinter import messagebox
 
 from models.student import Student
 from gui.student_dashboard import StudentDashboard
+from utils.validators import validate_email
 
 
 class StudentLogin:
@@ -55,16 +56,25 @@ class StudentLogin:
         email = self.email_entry.get().strip()
         password = self.password_entry.get().strip()
 
-        if not email or not password:
-            messagebox.showerror(
-                "Error",
-                "Please enter email and password."
-            )
+        if not email:
+            messagebox.showerror("Validation Error", "Email is required.")
+            self.email_entry.focus_set()
+            return
+        if not validate_email(email):
+            messagebox.showerror("Validation Error", "Please enter a valid email address.")
+            self.email_entry.focus_set()
+            return
+        if not password:
+            messagebox.showerror("Validation Error", "Password is required.")
+            self.password_entry.focus_set()
             return
 
         student = Student()
 
         try:
+            if not student.email_exists(email):
+                messagebox.showerror("Login Failed", "No student account was found with this email.")
+                return
             if student.login(email, password):
 
                 messagebox.showinfo(
@@ -81,7 +91,7 @@ class StudentLogin:
             else:
                 messagebox.showerror(
                     "Login Failed",
-                    "Invalid email or password."
+                    "Incorrect password."
                 )
 
         except Exception as error:

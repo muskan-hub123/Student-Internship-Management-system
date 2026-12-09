@@ -1,6 +1,7 @@
 ﻿
 import re
 from database.database import get_connection, hash_password, init_db
+from utils.validators import validate_name, validate_email, validate_password
 
 
 VALID_STATUS = {"Pending", "Accepted", "Rejected"}
@@ -37,13 +38,13 @@ class Company:
         conn = None
 
         try:
-            if not self.name or len(self.name.strip()) < 3:
+            if not validate_name(self.name):
                 return False
 
-            if not self.email or not EMAIL_RE.match(self.email.strip()):
+            if not validate_email(self.email):
                 return False
 
-            if not self.password or len(self.password) < 5:
+            if not validate_password(self.password):
                 return False
 
             conn = get_connection()
@@ -52,7 +53,7 @@ class Company:
             email = self.email.strip().lower()
 
             cur.execute(
-                "SELECT company_id FROM companies WHERE email=?",
+                "SELECT company_id FROM companies WHERE lower(email)=?",
                 (email,)
             )
 
@@ -88,6 +89,21 @@ class Company:
         finally:
             if conn:
                 conn.close()
+
+    def email_exists(self, email):
+        """Return True when a company account exists for this email."""
+        if not email:
+            return False
+        conn = get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT 1 FROM companies WHERE lower(email)=?",
+                (email.strip().lower(),)
+            )
+            return cur.fetchone() is not None
+        finally:
+            conn.close()
 
     def login(self, email, password):
         conn = None
@@ -273,6 +289,44 @@ class Company:
             print("Post Internship Error:", error)
             return False
 
+        finally:
+            if conn:
+                conn.close()
+
+    def update_internship(
+        self, internship_id, title, description,
+        location=None, stipend=None, duration=None, deadline=None
+    ):
+        """Update only an internship owned by the currently logged-in company."""
+        if not self.company_id or not str(internship_id).isdigit():
+            return False
+        if not title or len(title.strip()) < 3:
+            return False
+        if not description or len(description.strip()) < 10:
+            return False
+
+        conn = None
+        try:
+            conn = get_connection()
+            cur = conn.cursor()
+            cur.execute("""
+                UPDATE internships
+                SET title=?, description=?, location=?, stipend=?,
+                    duration=?, deadline=?
+                WHERE internship_id=? AND company_id=?
+            """, (
+                title.strip(), description.strip(),
+                (location or "").strip() or None,
+                (stipend or "").strip() or None,
+                (duration or "").strip() or None,
+                (deadline or "").strip() or None,
+                int(internship_id), self.company_id
+            ))
+            conn.commit()
+            return cur.rowcount > 0
+        except Exception as error:
+            print("Update Internship Error:", error)
+            return False
         finally:
             if conn:
                 conn.close()

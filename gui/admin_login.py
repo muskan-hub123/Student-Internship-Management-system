@@ -64,8 +64,20 @@ class AdminLogin:
 
     def login(self):
 
-        username = self.username.get()
+        username = self.username.get().strip()
         password = self.password.get()
+
+        if not username:
+            messagebox.showerror("Validation Error", "Username is required.")
+            self.username.focus_set()
+            return
+        if not password:
+            messagebox.showerror("Validation Error", "Password is required.")
+            self.password.focus_set()
+            return
+        if not self.admin.username_exists(username):
+            messagebox.showerror("Login Failed", "Admin username not found.")
+            return
 
         if self.admin.login(username, password):
 
@@ -80,7 +92,7 @@ class AdminLogin:
         else:
             messagebox.showerror(
                 "Login Failed",
-                "Invalid username or password!"
+                "Incorrect password."
             )
 
 

@@ -22,6 +22,13 @@ class Admin:
 
         self.db.connection.commit()
 
+    def username_exists(self, username):
+        self.db.cursor.execute(
+            "SELECT 1 FROM admins WHERE username = ?",
+            (username.strip(),)
+        )
+        return self.db.cursor.fetchone() is not None
+
     def login(self, username, password):
         """Check admin login details."""
 
@@ -47,11 +54,25 @@ class Admin:
         self.db.cursor.execute("SELECT * FROM companies")
         return self.db.cursor.fetchall()
 
+    
+    
     def view_internships(self):
-        """Display all internships."""
-
-        self.db.cursor.execute("SELECT * FROM internships")
+        self.db.cursor.execute("""
+            SELECT
+                internship_id,
+                company_id,
+                title,
+                description,
+                location,
+                stipend,
+                duration,
+                deadline,
+                status
+            FROM internships
+        """)
         return self.db.cursor.fetchall()
+
+
 
     def view_applications(self):
         """Display all internship applications."""

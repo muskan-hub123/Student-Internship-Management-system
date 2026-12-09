@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import messagebox
+from utils.validators import validate_name, validate_email
 
 
 class StudentDashboard:
@@ -106,11 +107,21 @@ class StudentDashboard:
             name = name_entry.get().strip()
             email = email_entry.get().strip()
 
-            if not name or not email:
-                messagebox.showerror(
-                    "Error",
-                    "All fields are required."
-                )
+            if not name:
+                messagebox.showerror("Validation Error", "Name is required.")
+                name_entry.focus_set()
+                return
+            if not validate_name(name):
+                messagebox.showerror("Validation Error", "Please enter a valid name.")
+                name_entry.focus_set()
+                return
+            if not email:
+                messagebox.showerror("Validation Error", "Email is required.")
+                email_entry.focus_set()
+                return
+            if not validate_email(email):
+                messagebox.showerror("Validation Error", "Please enter a valid email address.")
+                email_entry.focus_set()
                 return
 
             if self.student.update_profile(name, email):
@@ -131,17 +142,20 @@ class StudentDashboard:
             command=save_changes
         ).pack(pady=20)
 
+    
+    
     def view_internships(self):
         internships = self.student.view_approved_internships()
 
         window = tk.Toplevel(self.root)
         window.title("Available Internships")
-        window.geometry("600x450")
+        window.geometry("700x650")
 
         tk.Label(
             window,
             text="Available Approved Internships",
-            font=("Arial", 18, "bold")
+            font=("Arial", 18, "bold"),
+            fg="#17365D"
         ).pack(pady=15)
 
         if not internships:
@@ -152,18 +166,39 @@ class StudentDashboard:
             return
 
         for internship in internships:
-            internship_id, title, description = internship
+            (
+                internship_id, company, title, description,
+                location, stipend, duration, deadline, status
+            ) = internship
+
+            details = tk.LabelFrame(
+                window,
+                text=f"Internship ID: {internship_id}",
+                font=("Arial", 12, "bold"),
+                padx=12,
+                pady=10
+            )
+            details.pack(fill="x", padx=20, pady=10)
+
+            info = (
+                f"Company: {company}\n"
+                f"Title: {title}\n"
+                f"Description: {description}\n"
+                f"Location: {location or 'Not specified'}\n"
+                f"Stipend: {stipend or 'Not specified'}\n"
+                f"Duration: {duration or 'Not specified'}\n"
+                f"Deadline: {deadline or 'Not specified'}\n"
+                f"Status: {status}"
+            )
 
             tk.Label(
-                window,
-                text=(
-                    f"ID: {internship_id}\n"
-                    f"Title: {title}\n"
-                    f"Description: {description}"
-                ),
+                details,
+                text=info,
                 justify="left",
-                wraplength=500
-            ).pack(anchor="w", padx=20, pady=10)
+                anchor="w",
+                wraplength=600,
+                font=("Arial", 10)
+            ).pack(fill="x")
 
     def apply_internship(self):
         window = tk.Toplevel(self.root)
@@ -204,6 +239,7 @@ class StudentDashboard:
             text="Submit Application",
             command=submit_application
         ).pack(pady=20)
+
 
 
     def view_my_applications(self):
