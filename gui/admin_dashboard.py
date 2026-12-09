@@ -164,13 +164,22 @@ class AdminDashboard:
             ("Company ID", "Name", "Email"),
             safe_data
         )
-
     def show_internships(self):
-
         self.display_data(
-            ("Internship ID", "Company ID", "Title", "Description", "Status"),
+            (
+                "Internship ID",
+                "Company ID",
+                "Title",
+                "Description",
+                "Location",
+                "Stipend",
+                "Duration",
+                "Deadline",
+                "Status"
+            ),
             self.admin.view_internships()
         )
+
 
     def show_applications(self):
 

@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from models.company import Company
+from utils.validators import validate_name, validate_email, validate_password
 
 
 class CompanyRegistrationForm:
@@ -13,7 +14,7 @@ class CompanyRegistrationForm:
     def __init__(self, root):
         self.root = root
         self.root.title("Company Registration")
-        self.root.geometry("400x400")
+        self.root.geometry("400x450")
         self.root.resizable(False, False)
 
         self.company = None
@@ -41,6 +42,12 @@ class CompanyRegistrationForm:
         )
         self.password_entry.pack(pady=5)
 
+        ttk.Label(form, text="Confirm Password").pack(anchor="w")
+        self.confirm_password_entry = ttk.Entry(
+            form, width=35, show="*"
+        )
+        self.confirm_password_entry.pack(pady=5)
+
         ttk.Button(
             form,
             text="Register",
@@ -53,12 +60,39 @@ class CompanyRegistrationForm:
         name = self.name_entry.get().strip()
         email = self.email_entry.get().strip()
         password = self.password_entry.get()
+        confirm_password = self.confirm_password_entry.get()
 
-        if not name or not email or not password:
-            messagebox.showerror(
-                "Error",
-                "Please fill all required fields."
-            )
+        if not name:
+            messagebox.showerror("Validation Error", "Company name is required.")
+            self.name_entry.focus_set()
+            return
+        if not validate_name(name):
+            messagebox.showerror("Validation Error", "Company name must contain at least 2 letters and may include spaces, hyphens or apostrophes.")
+            self.name_entry.focus_set()
+            return
+        if not email:
+            messagebox.showerror("Validation Error", "Email is required.")
+            self.email_entry.focus_set()
+            return
+        if not validate_email(email):
+            messagebox.showerror("Validation Error", "Please enter a valid email address.")
+            self.email_entry.focus_set()
+            return
+        if not password:
+            messagebox.showerror("Validation Error", "Password is required.")
+            self.password_entry.focus_set()
+            return
+        if not validate_password(password):
+            messagebox.showerror("Validation Error", "Password must be at least 8 characters and include at least one letter and one number.")
+            self.password_entry.focus_set()
+            return
+        if not confirm_password:
+            messagebox.showerror("Validation Error", "Please confirm your password.")
+            self.confirm_password_entry.focus_set()
+            return
+        if password != confirm_password:
+            messagebox.showerror("Validation Error", "Passwords do not match.")
+            self.confirm_password_entry.focus_set()
             return
 
         company = Company(
@@ -67,10 +101,18 @@ class CompanyRegistrationForm:
             password=password
         )
 
+        if company.email_exists(email):
+            messagebox.showerror(
+                "Registration Failed",
+                "This email is already registered."
+            )
+            self.email_entry.focus_set()
+            return
+
         if not company.register():
             messagebox.showerror(
                 "Registration Failed",
-                "Invalid details or email already registered."
+                "Company registration could not be completed. Please check your details."
             )
             return
 

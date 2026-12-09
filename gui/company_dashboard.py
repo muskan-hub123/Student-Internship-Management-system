@@ -1,6 +1,7 @@
 
 import tkinter as tk
 from tkinter import ttk, messagebox
+from utils.validators import validate_internship
 
 
 class CompanyDashboard:
@@ -93,11 +94,20 @@ class CompanyDashboard:
             form, "Deadline:", 5
         )
 
+        action_frame = ttk.Frame(form)
+        action_frame.grid(row=6, column=1, pady=10, sticky="w")
+
         ttk.Button(
-            form,
+            action_frame,
             text="Post Internship",
             command=self.post_internship
-        ).grid(row=6, column=1, pady=10, sticky="w")
+        ).pack(side="left", padx=(0, 8))
+
+        ttk.Button(
+            action_frame,
+            text="Edit Selected",
+            command=self.edit_selected_internship
+        ).pack(side="left")
 
         table_frame = ttk.Frame(tab)
         table_frame.pack(fill="both", expand=True, pady=10)
@@ -223,11 +233,12 @@ class CompanyDashboard:
         duration = self.duration_entry.get().strip()
         deadline = self.deadline_entry.get().strip()
 
-        if not title or not description:
-            messagebox.showerror(
-                "Error",
-                "Title and description are required."
-            )
+        valid, validation_message = validate_internship(
+            title, description, stipend, deadline,
+            location, duration
+        )
+        if not valid:
+            messagebox.showerror("Validation Error", validation_message)
             return
 
         success = self.company.post_internship(
@@ -262,6 +273,100 @@ class CompanyDashboard:
                 "Error",
                 "Could not post internship."
             )
+
+    def edit_selected_internship(self):
+        selected = self.internship_tree.selection()
+        if not selected:
+            messagebox.showwarning(
+                "Select Internship",
+                "Please select one of your internships to edit."
+            )
+            return
+
+        values = self.internship_tree.item(selected[0], "values")
+        internship_id = int(values[0])
+
+        internship = next(
+            (
+                item for item in self.company.get_company_internships()
+                if item["internship_id"] == internship_id
+            ),
+            None
+        )
+        if internship is None:
+            messagebox.showerror(
+                "Not Found",
+                "The selected internship could not be found."
+            )
+            return
+
+        window = tk.Toplevel(self.root)
+        window.title("Edit Internship")
+        window.geometry("520x480")
+        window.transient(self.root)
+        window.grab_set()
+
+        fields = [
+            ("Title", "title"),
+            ("Description", "description"),
+            ("Location", "location"),
+            ("Stipend", "stipend"),
+            ("Duration", "duration"),
+            ("Deadline (YYYY-MM-DD)", "deadline")
+        ]
+        entries = {}
+
+        for row, (label, key) in enumerate(fields):
+            ttk.Label(window, text=label + ":").grid(
+                row=row, column=0, padx=12, pady=9, sticky="w"
+            )
+            entry = ttk.Entry(window, width=42)
+            entry.grid(row=row, column=1, padx=12, pady=9, sticky="ew")
+            entry.insert(0, internship.get(key) or "")
+            entries[key] = entry
+
+        def save_changes():
+            updated = {
+                key: entry.get().strip()
+                for key, entry in entries.items()
+            }
+            valid, message = validate_internship(
+                updated["title"],
+                updated["description"],
+                updated["stipend"],
+                updated["deadline"],
+                updated["location"],
+                updated["duration"]
+            )
+            if not valid:
+                messagebox.showerror("Validation Error", message, parent=window)
+                return
+
+            success = self.company.update_internship(
+                internship_id,
+                updated["title"],
+                updated["description"],
+                updated["location"],
+                updated["stipend"],
+                updated["duration"],
+                updated["deadline"]
+            )
+            if success:
+                messagebox.showinfo(
+                    "Success", "Internship updated successfully!", parent=window
+                )
+                window.destroy()
+                self.refresh_data()
+            else:
+                messagebox.showerror(
+                    "Update Failed",
+                    "Could not update this internship. Please try again.",
+                    parent=window
+                )
+
+        ttk.Button(
+            window, text="Save Changes", command=save_changes
+        ).grid(row=len(fields), column=1, padx=12, pady=18, sticky="e")
 
     def refresh_data(self):
         internships = self.company.get_company_internships()

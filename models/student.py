@@ -1,5 +1,6 @@
 
 from database.database import get_connection, hash_password
+from utils.validators import validate_name, validate_email, validate_password
 
 
 class Student:
@@ -12,12 +13,27 @@ class Student:
 
     def register(self):
         if not self.name or not self.email or not self.password:
-            return False, "All fields are required."
+            return False, "Please fill in all required fields."
+        if not validate_name(self.name):
+            return False, "Name must contain at least 2 letters and may include spaces, hyphens or apostrophes."
+        if not validate_email(self.email):
+            return False, "Please enter a valid email address."
+        if not validate_password(self.password):
+            return False, "Password must be at least 8 characters and include at least one letter and one number."
 
+        self.name = self.name.strip()
+        self.email = self.email.strip().lower()
         connection = get_connection()
 
         try:
             cursor = connection.cursor()
+
+            cursor.execute(
+                "SELECT 1 FROM students WHERE lower(email)=?",
+                (self.email,)
+            )
+            if cursor.fetchone():
+                return False, "This email is already registered."
 
             cursor.execute("""
                 INSERT INTO students (name, email, password)
@@ -41,6 +57,21 @@ class Student:
         finally:
             connection.close()
 
+    def email_exists(self, email):
+        """Return True when a student account exists for this email."""
+        if not email:
+            return False
+        connection = get_connection()
+        try:
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT 1 FROM students WHERE lower(email)=?",
+                (email.strip().lower(),)
+            )
+            return cursor.fetchone() is not None
+        finally:
+            connection.close()
+
     def login(self, email, password):
         connection = get_connection()
 
@@ -50,8 +81,8 @@ class Student:
             cursor.execute("""
                 SELECT student_id, name, email, password
                 FROM students
-                WHERE email = ?
-            """, (email,))
+                WHERE lower(email) = ?
+            """, (email.strip().lower(),))
 
             student = cursor.fetchone()
 
@@ -106,13 +137,26 @@ class Student:
             connection.close()
 
     def update_profile(self, name, email):
-        if self.student_id is None or not name or not email:
+        if (
+            self.student_id is None
+            or not validate_name(name)
+            or not validate_email(email)
+        ):
             return False
 
+        name = name.strip()
+        email = email.strip().lower()
         connection = get_connection()
 
         try:
             cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT 1 FROM students
+                WHERE lower(email) = ? AND student_id != ?
+            """, (email, self.student_id))
+            if cursor.fetchone():
+                return False
 
             cursor.execute("""
                 UPDATE students
@@ -135,6 +179,7 @@ class Student:
         finally:
             connection.close()
 
+   
     def view_approved_internships(self):
         connection = get_connection()
 
@@ -142,19 +187,32 @@ class Student:
             cursor = connection.cursor()
 
             cursor.execute("""
-                SELECT internship_id, title, description
+                SELECT
+                    internships.internship_id,
+                    companies.name,
+                    internships.title,
+                    internships.description,
+                    internships.location,
+                    internships.stipend,
+                    internships.duration,
+                    internships.deadline,
+                    internships.status
                 FROM internships
-                WHERE status = 'Approved'
-                ORDER BY internship_id DESC
+                JOIN companies
+                    ON internships.company_id = companies.company_id
+                WHERE internships.status = 'Approved'
+                ORDER BY internships.internship_id DESC
             """)
 
             return cursor.fetchall()
 
-        except Exception:
+        except Exception as error:
+            print("Internship Error:", error)
             return []
 
         finally:
             connection.close()
+
 
     def apply_for_internship(self, internship_id):
         if self.student_id is None:

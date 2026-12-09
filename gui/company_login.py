@@ -3,6 +3,7 @@ from tkinter import ttk, messagebox
 
 from models.company import Company
 from gui.company_dashboard import CompanyDashboard
+from utils.validators import validate_email
 
 
 class CompanyLogin:
@@ -41,8 +42,23 @@ class CompanyLogin:
         email = self.email_entry.get().strip()
         password = self.password_entry.get()
 
-        company = Company("", email, password)
+        if not email:
+            messagebox.showerror("Validation Error", "Email is required.")
+            self.email_entry.focus_set()
+            return
+        if not validate_email(email):
+            messagebox.showerror("Validation Error", "Please enter a valid email address.")
+            self.email_entry.focus_set()
+            return
+        if not password:
+            messagebox.showerror("Validation Error", "Password is required.")
+            self.password_entry.focus_set()
+            return
 
+        company = Company("", email, password)
+        if not company.email_exists(email):
+            messagebox.showerror("Login Failed", "No company account was found with this email.")
+            return
         if company.login(email, password):
             messagebox.showinfo("Success", "Login successful!")
             self.root.destroy()
@@ -53,5 +69,5 @@ class CompanyLogin:
         else:
             messagebox.showerror(
                 "Login Failed",
-                "Invalid email or password."
+                "Incorrect password."
             )
