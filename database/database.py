@@ -4,8 +4,24 @@ import os
 import sqlite3
 from pathlib import Path
 
-DB_FOLDER = Path(os.getenv("LOCALAPPDATA")) / "StudentInternshipManagementSystem"
+if os.name == "nt":
+    data_root = Path(
+        os.environ.get(
+            "LOCALAPPDATA",
+            Path.home() / "AppData" / "Local"
+        )
+    )
+else:
+    data_root = Path(
+        os.environ.get(
+            "XDG_DATA_HOME",
+            Path.home() / ".local" / "share"
+        )
+    )
+
+DB_FOLDER = data_root / "StudentInternshipManagementSystem"
 DB_FOLDER.mkdir(parents=True, exist_ok=True)
+
 DB_PATH = DB_FOLDER / "internship.db"
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
